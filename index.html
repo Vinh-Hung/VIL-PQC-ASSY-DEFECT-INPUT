@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhập liệu kiểm tra QC hàng ngày</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f4f4f4; color: #111; min-height: 100vh; }
+.shell { max-width: 760px; margin: 0 auto; padding: 20px 14px 90px; }
+input, select { width: 100%; padding: 9px 11px; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #111; outline: none; font-family: inherit; transition: border-color 0.15s; }
+input:focus, select:focus { border-color: #1D9E75; }
+button { font-family: inherit; cursor: pointer; }
+.card  { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+.tabs { display: flex; border-bottom: 1px solid #e8e8e8; margin-bottom: 20px; overflow-x: auto; }
+.tab  { padding: 10px 16px; font-size: 14px; font-weight: 500; color: #888; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.tab.active { color: #111; border-bottom-color: #111; }
+.subtabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.subtab { padding: 6px 12px; font-size: 12.5px; font-weight: 500; color: #666; background: #f0f0f0; border: none; border-radius: 99px; cursor: pointer; }
+.subtab.active { background: #111; color: #fff; }
+.btn-primary { background: #111; color: #fff; border: none; border-radius: 8px; padding: 12px 20px; font-size: 14px; font-weight: 500; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary:not(:disabled):hover { opacity: 0.85; }
+.btn-secondary { background: #f0f0f0; color: #111; border: none; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 500; }
+.btn-secondary:hover { background: #e5e5e5; }
+.btn-sm { background: none; border: 1px solid #ddd; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; color: #111; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn-sm:hover { background: #f5f5f5; }
+.btn-sm.danger { color: #A32D2D; border-color: #f0d5d5; }
+.btn-sm.danger:hover { background: #FCEBEB; }
+.lbl { font-size: 12px; color: #666; display: block; margin-bottom: 6px; }
+.field { margin-bottom: 12px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.defect-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.defect-row select { flex: 2; }
+.defect-row input { flex: 1; text-align: center; }
+.rm-row { background: none; border: none; color: #bbb; font-size: 20px; cursor: pointer; line-height: 1; padding: 4px 6px; flex-shrink: 0; }
+.rm-row:hover { color: #E24B4A; }
+.add-row-btn { background: none; border: 1px dashed #ccc; border-radius: 8px; padding: 9px; font-size: 13px; color: #666; width: 100%; margin-bottom: 16px; }
+.add-row-btn:hover { background: #f9f9f9; border-color: #1D9E75; color: #1D9E75; }
+.section-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: #333; }
+.filter-card { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.filter-actions { display: flex; gap: 8px; }
+.session-card { border: 1px solid #e8e8e8; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
+.session-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.session-title { font-size: 13.5px; font-weight: 600; }
+.session-sub { font-size: 12px; color: #888; margin-top: 2px; }
+.session-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.defect-list { font-size: 12.5px; color: #444; border-top: 1px dashed #eee; padding-top: 8px; margin-top: 4px; }
+.defect-list div { display: flex; justify-content: space-between; padding: 2px 0; }
+.total-badge { font-size: 11px; padding: 2px 9px; border-radius: 99px; background: #FCEBEB; color: #A32D2D; font-weight: 600; }
+.empty { text-align: center; padding: 40px 16px; color: #bbb; font-size: 14px; }
+.empty-icon { font-size: 36px; display: block; margin-bottom: 8px; }
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 12px; color: #888; font-size: 13px; }
+.spinner { width: 26px; height: 26px; border: 2px solid #eee; border-top-color: #1D9E75; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 11px 18px; font-size: 13px; max-width: 90vw; z-index: 9999; box-shadow: 0 4px 16px rgba(0,0,0,.12); transition: transform .2s, opacity .2s; text-align: center; }
+.toast.hide { transform: translateX(-50%) translateY(60px); opacity: 0; pointer-events: none; }
+.toast.success { border-left: 3px solid #1D9E75; }
+.toast.error   { border-left: 3px solid #E24B4A; }
+.manage-list { max-height: 340px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; }
+.manage-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; font-size: 13.5px; border-bottom: 1px solid #f2f2f2; }
+.manage-item:last-child { border-bottom: none; }
+.manage-add { display: flex; gap: 8px; margin-bottom: 12px; }
+.manage-add input { flex: 1; }
+.manage-add button { flex-shrink: 0; }
+.rm-x { background: none; border: none; color: #bbb; font-size: 18px; cursor: pointer; line-height: 1; padding: 0 4px; }
+.rm-x:hover { color: #E24B4A; }
+.setup-wrap { max-width: 520px; margin: 60px auto; }
+.setup-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 28px; }
+.setup-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.setup-sub { font-size: 13px; color: #888; margin-bottom: 24px; line-height: 1.7; }
+.step { display: flex; gap: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.7; color: #444; }
+.step-num { flex-shrink: 0; width: 22px; height: 22px; background: #111; color: #fff; border-radius: 50%; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+code { background: #f5f5f5; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-family: monospace; }
+a { color: #1D9E75; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+.header-title { font-size: 19px; font-weight: 600; }
+.header-sub { font-size: 12px; color: #888; margin-top: 3px; }
+.edit-banner { background: #FFF7E6; border: 1px solid #F5D999; color: #8a6100; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.edit-banner button { background: none; border: none; color: #8a6100; text-decoration: underline; font-size: 12.5px; }
+@media (max-width: 480px) {
+  .row2, .row3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup-screen" class="shell" style="display:none;">
+  <div class="setup-wrap">
+    <div class="setup-card">
+      <div class="setup-title">⚙️ Cài đặt kết nối</div>
+      <div class="setup-sub">Nhập URL Google Apps Script Web App để kết nối với Google Sheets lưu dữ liệu kiểm tra.</div>
+      <div class="step"><div class="step-num">1</div><div>Mở <a href="https://script.google.com" target="_blank">script.google.com</a>, dán nội dung <code>Code.gs</code> vào project gắn với Google Sheet của bạn</div></div>
+      <div class="step"><div class="step-num">2</div><div><strong>Deploy → New deployment → Web app</strong><br>Execute as: <strong>Me</strong> · Who has access: <strong>Anyone</strong></div></div>
+      <div class="step"><div class="step-num">3</div><div>Copy URL (kết thúc bằng <code>/exec</code>) và dán bên dưới</div></div>
+      <label class="lbl" style="margin-top:20px;">URL Google Apps Script Web App</label>
+      <input id="url-input" type="text" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:12px;" />
+      <button class="btn-primary" onclick="saveSetup()">Kết nối</button>
+      <div id="setup-err" style="color:#E24B4A;font-size:12px;margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen" class="shell" style="display:none;">
+  <div class="header">
+    <div>
+      <div class="header-title">📋 Kiểm tra QC hàng ngày</div>
+      <div class="header-sub" id="hdr-sub">12 nhân viên QC · IQC/PQC/FQC/OQC</div>
+    </div>
+    <button class="btn-sm" onclick="resetSetup()">⚙ Đổi kết nối</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="entry" onclick="switchTab('entry')">Nhập liệu</button>
+    <button class="tab" data-tab="view" onclick="switchTab('view')">Xem / Sửa</button>
+    <button class="tab" data-tab="manage" onclick="switchTab('manage')">Danh mục</button>
+  </div>
+
+  <!-- TAB: ENTRY -->
+  <div id="tab-entry" class="tab-pane">
+    <div id="edit-banner" class="edit-banner" style="display:none;">
+      Đang sửa 1 lượt kiểm tra đã lưu.
+      <button onclick="resetEntryForm()">Hủy sửa, nhập mới</button>
+    </div>
+    <div class="card">
+      <div class="row2">
+        <div class="field"><label class="lbl">Ngày</label><input id="f-date" type="date" /></div>
+        <div class="field"><label class="lbl">Line</label>
+          <select id="f-line"><option value="">-- Chọn line --</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Prod Leader</label>
+          <select id="f-leader"><option value="">-- Chọn Leader --</option></select>
+        </div>
+        <div class="field"><label class="lbl">QC Inspector</label>
+          <select id="f-inspector"><option value="">-- Chọn Inspector --</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Shift</label>
+          <select id="f-shift">
+            <option value="">-- Chọn ca --</option>
+            <option value="Day">Day</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+        <div class="field"><label class="lbl">FIL Code</label>
+          <input id="f-fil" list="fil-datalist" placeholder="Gõ để tìm FIL code..." />
+          <datalist id="fil-datalist"></datalist>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Danh sách lỗi phát hiện</div>
+      <div id="defect-rows"></div>
+      <button class="add-row-btn" onclick="addDefectRow()">+ Thêm lỗi</button>
+      <button class="btn-primary" id="submit-btn" onclick="submitEntry()">💾 Lưu dữ liệu</button>
+    </div>
+  </div>
+
+  <!-- TAB: VIEW/EDIT -->
+  <div id="tab-view" class="tab-pane" style="display:none;">
+    <div class="card filter-card">
+      <div class="row2">
+        <div class="field"><label class="lbl">Ngày</label><input id="v-date" type="date" /></div>
+        <div class="field"><label class="lbl">Line</label>
+          <select id="v-line"><option value="">-- Tất cả --</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Inspector</label>
+          <select id="v-inspector"><option value="">-- Tất cả --</option></select>
+        </div>
+        <div class="field"><label class="lbl">Shift</label>
+          <select id="v-shift">
+            <option value="">-- Tất cả --</option>
+            <option value="Day">Day</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-primary" style="flex:2;" onclick="doSearch()">🔍 Tìm</button>
+        <button class="btn-secondary" style="flex:1;" onclick="clearFilters()">Xóa lọc</button>
+      </div>
+    </div>
+    <div id="session-results">
+      <div class="empty"><span class="empty-icon">🔍</span>Bấm <strong>Tìm</strong> để xem dữ liệu đã nhập</div>
+    </div>
+  </div>
+
+  <!-- TAB: MANAGE LISTS -->
+  <div id="tab-manage" class="tab-pane" style="display:none;">
+    <div class="subtabs">
+      <button class="subtab active" data-list="leader" onclick="switchManage('leader')">Prod Leader</button>
+      <button class="subtab" data-list="inspector" onclick="switchManage('inspector')">QC Inspector</button>
+      <button class="subtab" data-list="fil" onclick="switchManage('fil')">FIL Code</button>
+      <button class="subtab" data-list="defect" onclick="switchManage('defect')">Defect Name</button>
+    </div>
+    <div class="card">
+      <div class="manage-add">
+        <input id="manage-new" type="text" placeholder="Nhập tên mới..." />
+        <button class="btn-secondary" onclick="addManageItem()">+ Thêm</button>
+      </div>
+      <input id="manage-search" type="text" placeholder="🔎 Tìm trong danh sách..." style="margin-bottom:10px;" oninput="renderManageList()" />
+      <div class="manage-list" id="manage-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" style="display:none;"></div>
+
+<script>
+var LS_KEY = "qc_entry_app_url";
+var API_URL = "";
+var LISTS = { leader: [], inspector: [], fil: [], defect: [] };
+var editingSessionId = null;
+var searchResults = [];
+var currentManageTab = "leader";
+var toastTimer;
+
+// ── Setup ─────────────────────────────────────────────────────────────────
+window.onload = function() {
+  var saved = localStorage.getItem(LS_KEY);
+  if (saved) { API_URL = saved; showApp(); } else { showSetup(); }
+};
+
+function showSetup() {
+  document.getElementById("setup-screen").style.display = "block";
+  document.getElementById("app-screen").style.display = "none";
+}
+function showApp() {
+  document.getElementById("setup-screen").style.display = "none";
+  document.getElementById("app-screen").style.display = "block";
+  initLineOptions();
+  addDefectRow();
+  loadLists();
+}
+function saveSetup() {
+  var url = document.getElementById("url-input").value.trim();
+  if (!url.startsWith("https://script.google.com/")) {
+    document.getElementById("setup-err").textContent = "URL không hợp lệ. Phải bắt đầu bằng https://script.google.com/";
+    return;
+  }
+  localStorage.setItem(LS_KEY, url);
+  API_URL = url;
+  showApp();
+}
+function resetSetup() {
+  if (!confirm("Đổi kết nối tới Google Sheet khác?")) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+// ── API helpers (CORS-safe: GET for reads, POST text/plain for writes) ────
+async function apiGet(params) {
+  var qs = Object.keys(params).map(function(k){ return k+"="+encodeURIComponent(params[k]); }).join("&");
+  var res = await fetch(API_URL + "?" + qs, { method: "GET", redirect: "follow", cache: "no-store" });
+  return res.json();
+}
+async function apiPost(payload) {
+  var res = await fetch(API_URL, {
+    method: "POST",
+    redirect: "follow",
+    cache: "no-store",
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  ["entry","view","manage"].forEach(function(t) {
+    document.getElementById("tab-"+t).style.display = (t===tab) ? "block" : "none";
+    document.querySelector('.tab[data-tab="'+t+'"]').classList.toggle("active", t===tab);
+  });
+  if (tab === "manage") renderManageList();
+}
+function switchManage(list) {
+  currentManageTab = list;
+  document.querySelectorAll(".subtab").forEach(function(b) {
+    b.classList.toggle("active", b.dataset.list === list);
+  });
+  document.getElementById("manage-search").value = "";
+  renderManageList();
+}
+
+// ── Reference lists ─────────────────────────────────────────────────────
+async function loadLists() {
+  try {
+    var r = await apiGet({ action: "getLists" });
+    if (!r.ok) { showToast("Lỗi tải danh mục: " + (r.error||""), "error"); return; }
+    LISTS.leader = r.leader || [];
+    LISTS.inspector = r.inspector || [];
+    LISTS.fil = r.fil || [];
+    LISTS.defect = r.defect || [];
+    populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
+    populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
+    populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
+    populateDatalist("fil-datalist", LISTS.fil);
+    document.querySelectorAll(".defect-select").forEach(function(sel) {
+      var cur = sel.value;
+      populateSelectEl(sel, LISTS.defect, "-- Chọn lỗi --");
+      sel.value = cur;
+    });
+    if (document.getElementById("tab-manage").style.display !== "none") renderManageList();
+  } catch(e) {
+    showToast("Lỗi kết nối: " + e.message, "error");
+  }
+}
+
+function populateSelect(id, items, placeholder) {
+  populateSelectEl(document.getElementById(id), items, placeholder);
+}
+function populateSelectEl(el, items, placeholder) {
+  var cur = el.value;
+  el.innerHTML = '<option value="">'+placeholder+'</option>' + items.map(function(v){
+    return '<option value="'+escAttr(v)+'">'+esc(v)+'</option>';
+  }).join("");
+  if (items.indexOf(cur) !== -1) el.value = cur;
+}
+function populateDatalist(id, items) {
+  document.getElementById(id).innerHTML = items.map(function(v){
+    return '<option value="'+escAttr(v)+'"></option>';
+  }).join("");
+}
+function initLineOptions() {
+  var opts = ['<option value="">-- Chọn line --</option>'];
+  for (var i=1;i<=12;i++) opts.push('<option value="'+i+'">Line '+i+'</option>');
+  document.getElementById("f-line").innerHTML = opts.join("");
+  var opts2 = ['<option value="">-- Tất cả --</option>'];
+  for (var i=1;i<=12;i++) opts2.push('<option value="'+i+'">Line '+i+'</option>');
+  document.getElementById("v-line").innerHTML = opts2.join("");
+}
+
+// ── Entry form: defect rows ─────────────────────────────────────────────
+var defectRowSeq = 0;
+function addDefectRow(prefillName, prefillQty) {
+  defectRowSeq++;
+  var rid = "drow-" + defectRowSeq;
+  var wrap = document.createElement("div");
+  wrap.className = "defect-row";
+  wrap.id = rid;
+  var opts = '<option value="">-- Chọn lỗi --</option>' + LISTS.defect.map(function(v){
+    return '<option value="'+escAttr(v)+'">'+esc(v)+'</option>';
+  }).join("");
+  wrap.innerHTML =
+    '<select class="defect-select">'+opts+'</select>' +
+    '<input type="number" min="0" step="1" placeholder="SL" class="defect-qty" />' +
+    '<button class="rm-row" onclick="removeDefectRow(\''+rid+'\')">×</button>';
+  document.getElementById("defect-rows").appendChild(wrap);
+  if (prefillName !== undefined) wrap.querySelector(".defect-select").value = prefillName;
+  if (prefillQty !== undefined) wrap.querySelector(".defect-qty").value = prefillQty;
+}
+function removeDefectRow(rid) {
+  var el = document.getElementById(rid);
+  if (el) el.remove();
+  if (!document.getElementById("defect-rows").children.length) addDefectRow();
+}
+function collectDefects() {
+  var rows = document.querySelectorAll("#defect-rows .defect-row");
+  var out = [];
+  rows.forEach(function(r) {
+    var name = r.querySelector(".defect-select").value;
+    var qty = r.querySelector(".defect-qty").value;
+    if (name && qty !== "" && Number(qty) > 0) out.push({ name: name, qty: Number(qty) });
+  });
+  return out;
+}
+
+// ── Entry form: submit ───────────────────────────────────────────────────
+async function submitEntry() {
+  var date = document.getElementById("f-date").value;
+  var line = document.getElementById("f-line").value;
+  var leader = document.getElementById("f-leader").value;
+  var inspector = document.getElementById("f-inspector").value;
+  var shift = document.getElementById("f-shift").value;
+  var fil = document.getElementById("f-fil").value.trim();
+  var defects = collectDefects();
+
+  if (!date || !line || !leader || !inspector || !shift || !fil) {
+    showToast("Vui lòng nhập đủ Ngày / Line / Leader / Inspector / Shift / FIL code", "error"); return;
+  }
+  if (!defects.length) { showToast("Vui lòng nhập ít nhất 1 lỗi + số lượng", "error"); return; }
+
+  var btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = editingSessionId ? "Đang cập nhật..." : "Đang lưu...";
+
+  var payload = { date: date, line: line, leader: leader, inspector: inspector, shift: shift, filCode: fil, defects: defects };
+  try {
+    var r;
+    if (editingSessionId) {
+      payload.action = "update"; payload.sessionId = editingSessionId;
+      r = await apiPost(payload);
+    } else {
+      payload.action = "upload";
+      r = await apiPost(payload);
+    }
+    if (r.ok) {
+      showToast(editingSessionId ? "✅ Đã cập nhật dữ liệu" : "✅ Đã lưu dữ liệu");
+      resetEntryForm();
+      if (editingSessionId === null) { /* stayed in create mode */ }
+    } else {
+      showToast("Lỗi: " + (r.error||"không xác định"), "error");
+    }
+  } catch(e) {
+    showToast("Lỗi kết nối: " + e.message, "error");
+  }
+  btn.disabled = false;
+  btn.textContent = editingSessionId ? "💾 Cập nhật" : "💾 Lưu dữ liệu";
+}
+
+function resetEntryForm() {
+  editingSessionId = null;
+  document.getElementById("edit-banner").style.display = "none";
+  document.getElementById("submit-btn").textContent = "💾 Lưu dữ liệu";
+  document.getElementById("f-date").value = "";
+  document.getElementById("f-line").value = "";
+  document.getElementById("f-leader").value = "";
+  document.getElementById("f-inspector").value = "";
+  document.getElementById("f-shift").value = "";
+  document.getElementById("f-fil").value = "";
+  document.getElementById("defect-rows").innerHTML = "";
+  addDefectRow();
+}
+
+// ── View / Edit / Delete ─────────────────────────────────────────────────
+async function doSearch() {
+  var params = { action: "search" };
+  var date = document.getElementById("v-date").value;
+  var line = document.getElementById("v-line").value;
+  var inspector = document.getElementById("v-inspector").value;
+  var shift = document.getElementById("v-shift").value;
+  if (date) params.date = date;
+  if (line) params.line = line;
+  if (inspector) params.inspector = inspector;
+  if (shift) params.shift = shift;
+
+  var box = document.getElementById("session-results");
+  box.innerHTML = '<div class="loading"><div class="spinner"></div>Đang tải dữ liệu...</div>';
+  try {
+    var r = await apiGet(params);
+    if (!r.ok) { box.innerHTML = '<div class="empty"><span class="empty-icon">⚠️</span>'+(r.error||"Lỗi không xác định")+'</div>'; return; }
+    searchResults = r.sessions || [];
+    renderSessions(searchResults);
+  } catch(e) {
+    box.innerHTML = '<div class="empty"><span class="empty-icon">⚠️</span>Lỗi kết nối: '+e.message+'</div>';
+  }
+}
+function clearFilters() {
+  document.getElementById("v-date").value = "";
+  document.getElementById("v-line").value = "";
+  document.getElementById("v-inspector").value = "";
+  document.getElementById("v-shift").value = "";
+  document.getElementById("session-results").innerHTML = '<div class="empty"><span class="empty-icon">🔍</span>Bấm <strong>Tìm</strong> để xem dữ liệu đã nhập</div>';
+}
+function renderSessions(sessions) {
+  var box = document.getElementById("session-results");
+  if (!sessions.length) {
+    box.innerHTML = '<div class="empty"><span class="empty-icon">📭</span>Không tìm thấy dữ liệu nào</div>';
+    return;
+  }
+  box.innerHTML = sessions.map(function(s) {
+    var total = s.defects.reduce(function(sum,d){ return sum + d.qty; }, 0);
+    var defectHtml = s.defects.map(function(d) {
+      return '<div><span>'+esc(d.name)+'</span><span>'+d.qty+'</span></div>';
+    }).join("");
+    return '<div class="session-card">'
+      + '<div class="session-head">'
+      + '<div><div class="session-title">Line '+esc(s.line)+' · '+fmtDate(s.date)+' · '+esc(s.shift)+'</div>'
+      + '<div class="session-sub">Leader: '+esc(s.leader)+' · Inspector: '+esc(s.inspector)+' · FIL: '+esc(s.filCode)+'</div></div>'
+      + '<div class="session-actions">'
+      + '<span class="total-badge">'+total+' lỗi</span>'
+      + '<button class="btn-sm" onclick="editSessionById(\''+s.id+'\')">✏️ Sửa</button>'
+      + '<button class="btn-sm danger" onclick="deleteSessionById(\''+s.id+'\')">🗑</button>'
+      + '</div></div>'
+      + '<div class="defect-list">'+defectHtml+'</div>'
+      + '</div>';
+  }).join("");
+}
+function editSessionById(id) {
+  var s = searchResults.find(function(x){ return x.id === id; });
+  if (!s) return;
+  editingSessionId = s.id;
+  document.getElementById("f-date").value = s.date;
+  document.getElementById("f-line").value = s.line;
+  document.getElementById("f-leader").value = s.leader;
+  document.getElementById("f-inspector").value = s.inspector;
+  document.getElementById("f-shift").value = s.shift;
+  document.getElementById("f-fil").value = s.filCode;
+  document.getElementById("defect-rows").innerHTML = "";
+  s.defects.forEach(function(d) { addDefectRow(d.name, d.qty); });
+  document.getElementById("edit-banner").style.display = "flex";
+  document.getElementById("submit-btn").textContent = "💾 Cập nhật";
+  switchTab("entry");
+  window.scrollTo(0,0);
+}
+async function deleteSessionById(id) {
+  if (!confirm("Xóa lượt kiểm tra này? Không thể hoàn tác.")) return;
+  try {
+    var r = await apiPost({ action: "delete", sessionId: id });
+    if (r.ok) { showToast("🗑 Đã xóa"); doSearch(); }
+    else showToast("Lỗi: " + (r.error||""), "error");
+  } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
+}
+
+// ── Manage lists (Leader / Inspector / FIL / Defect) ─────────────────────
+function renderManageList() {
+  var items = LISTS[currentManageTab] || [];
+  var q = (document.getElementById("manage-search").value || "").toLowerCase();
+  if (q) items = items.filter(function(v){ return v.toLowerCase().indexOf(q) !== -1; });
+  var box = document.getElementById("manage-list");
+  if (!items.length) { box.innerHTML = '<div class="empty" style="padding:20px;"><span class="empty-icon" style="font-size:26px;">📭</span>Không có mục nào</div>'; return; }
+  box.innerHTML = items.map(function(v) {
+    return '<div class="manage-item"><span>'+esc(v)+'</span><button class="rm-x" onclick="removeManageItem(\''+escJs(v)+'\')">×</button></div>';
+  }).join("");
+}
+async function addManageItem() {
+  var input = document.getElementById("manage-new");
+  var name = input.value.trim();
+  if (!name) return;
+  try {
+    var r = await apiPost({ action: "addItem", listType: currentManageTab, name: name });
+    if (r.ok) { input.value = ""; showToast("✅ Đã thêm"); await loadLists(); switchManage(currentManageTab); }
+    else showToast("Lỗi: " + (r.error||""), "error");
+  } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
+}
+async function removeManageItem(name) {
+  if (!confirm('Xóa "'+name+'" khỏi danh mục?')) return;
+  try {
+    var r = await apiPost({ action: "removeItem", listType: currentManageTab, name: name });
+    if (r.ok) { showToast("🗑 Đã xóa"); await loadLists(); switchManage(currentManageTab); }
+    else showToast("Lỗi: " + (r.error||""), "error");
+  } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function fmtDate(iso) { return (iso||"").split("-").reverse().join("/"); }
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function escAttr(s) { return esc(s); }
+function escJs(s) { return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+function showToast(msg, type) {
+  clearTimeout(toastTimer);
+  var t = document.getElementById("toast");
+  t.style.display = "block";
+  t.textContent = msg;
+  t.className = "toast " + (type||"success");
+  toastTimer = setTimeout(function(){ t.className = "toast hide"; }, 3200);
+}
+</script>
+</body>
+</html>
