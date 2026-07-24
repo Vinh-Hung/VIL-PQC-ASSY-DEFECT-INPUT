@@ -82,6 +82,13 @@ a { color: #1D9E75; }
 @media (max-width: 480px) {
   .row2, .row3 { grid-template-columns: 1fr; }
 }
+.combo-wrap { position: relative; }
+.combo-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 8px; max-height: 220px; overflow-y: auto; z-index: 50; box-shadow: 0 6px 18px rgba(0,0,0,.12); display: none; }
+.combo-list.open { display: block; }
+.combo-item { padding: 10px 12px; font-size: 13.5px; border-bottom: 1px solid #f2f2f2; cursor: pointer; }
+.combo-item:last-child { border-bottom: none; }
+.combo-item:hover, .combo-item.hl { background: #f0faf6; }
+.combo-empty { padding: 12px; font-size: 13px; color: #999; text-align: center; }
 </style>
 </head>
 <body>
@@ -149,8 +156,10 @@ a { color: #1D9E75; }
           </select>
         </div>
         <div class="field"><label class="lbl">FIL Code</label>
-          <input id="f-fil" list="fil-datalist" placeholder="Gõ để tìm FIL code..." />
-          <datalist id="fil-datalist"></datalist>
+          <div class="combo-wrap">
+            <input id="f-fil" type="text" autocomplete="off" placeholder="Gõ để tìm FIL code..." oninput="onFilInput()" onfocus="onFilInput()" />
+            <div id="fil-dropdown" class="combo-list"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -303,7 +312,6 @@ async function loadLists() {
     populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
     populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
     populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
-    populateDatalist("fil-datalist", LISTS.fil);
     document.querySelectorAll(".defect-select").forEach(function(sel) {
       var cur = sel.value;
       populateSelectEl(sel, LISTS.defect, "-- Chọn lỗi --");
@@ -325,11 +333,34 @@ function populateSelectEl(el, items, placeholder) {
   }).join("");
   if (items.indexOf(cur) !== -1) el.value = cur;
 }
-function populateDatalist(id, items) {
-  document.getElementById(id).innerHTML = items.map(function(v){
-    return '<option value="'+escAttr(v)+'"></option>';
-  }).join("");
+function onFilInput() {
+  var input = document.getElementById("f-fil");
+  var box = document.getElementById("fil-dropdown");
+  var q = input.value.trim().toLowerCase();
+  var items = LISTS.fil || [];
+  var matches = q ? items.filter(function(v){ return v.toLowerCase().indexOf(q) !== -1; }) : items;
+  matches = matches.slice(0, 50);
+  if (!matches.length) {
+    box.innerHTML = '<div class="combo-empty">Không tìm thấy FIL code</div>';
+  } else {
+    box.innerHTML = matches.map(function(v){
+      return '<div class="combo-item" onmousedown="selectFil(\''+escJs(v)+'\')">'+esc(v)+'</div>';
+    }).join("");
+  }
+  box.classList.add("open");
 }
+function selectFil(v) {
+  document.getElementById("f-fil").value = v;
+  closeFilDropdown();
+}
+function closeFilDropdown() {
+  document.getElementById("fil-dropdown").classList.remove("open");
+}
+document.addEventListener("click", function(e) {
+  var wrap = document.getElementById("f-fil");
+  var box = document.getElementById("fil-dropdown");
+  if (wrap && box && e.target !== wrap && !box.contains(e.target)) closeFilDropdown();
+});
 function initLineOptions() {
   var opts = ['<option value="">-- Chọn line --</option>'];
   for (var i=1;i<=12;i++) opts.push('<option value="'+i+'">Line '+i+'</option>');
