@@ -89,6 +89,17 @@ a { color: #1D9E75; }
 .combo-item:last-child { border-bottom: none; }
 .combo-item:hover, .combo-item.hl { background: #f0faf6; }
 .combo-empty { padding: 12px; font-size: 13px; color: #999; text-align: center; }
+.report-defect-card { border: 1px solid #e8e8e8; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fafafa; }
+.report-defect-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.report-defect-head strong { font-size: 12.5px; color: #666; }
+.photo-input-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.photo-thumb { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 1px solid #ddd; flex-shrink: 0; background: #eee; }
+.photo-thumb.empty { display: flex; align-items: center; justify-content: center; color: #bbb; font-size: 20px; }
+.chk-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 13.5px; }
+.chk-row input[type="checkbox"] { width: auto; accent-color: #111; }
+textarea { width: 100%; padding: 9px 11px; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; resize: vertical; min-height: 60px; }
+textarea:focus { border-color: #1D9E75; outline: none; }
+.result-link { display: block; text-align: center; margin-top: 10px; font-size: 13.5px; }
 </style>
 </head>
 <body>
@@ -124,6 +135,7 @@ a { color: #1D9E75; }
     <button class="tab active" data-tab="entry" onclick="switchTab('entry')">Nhập liệu</button>
     <button class="tab" data-tab="view" onclick="switchTab('view')">Xem / Sửa</button>
     <button class="tab" data-tab="manage" onclick="switchTab('manage')">Danh mục</button>
+    <button class="tab" data-tab="report" onclick="switchTab('report')">Xuất báo cáo</button>
   </div>
 
   <!-- TAB: ENTRY -->
@@ -220,6 +232,72 @@ a { color: #1D9E75; }
       <div class="manage-list" id="manage-list"></div>
     </div>
   </div>
+
+  <!-- TAB: FQC REPORT -->
+  <div id="tab-report" class="tab-pane" style="display:none;">
+    <div class="card">
+      <div class="section-title">Thông tin chung</div>
+      <div class="row2">
+        <div class="field"><label class="lbl">FIL Code</label>
+          <div class="combo-wrap">
+            <input id="r-fil" type="text" autocomplete="off" placeholder="Gõ để tìm FIL code..." oninput="onRFilInput()" onfocus="onRFilInput()" />
+            <div id="r-fil-dropdown" class="combo-list"></div>
+          </div>
+        </div>
+        <div class="field"><label class="lbl">Job Order</label><input id="r-jo" type="text" placeholder="VD: JO-A-3677" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Production Line</label>
+          <select id="r-line"><option value="">-- Chọn line --</option></select>
+        </div>
+        <div class="field"><label class="lbl">Ngày kiểm tra</label><input id="r-date" type="date" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Tổng sản lượng (Total Output Qty)</label><input id="r-total-qty" type="number" min="0" /></div>
+        <div class="field"><label class="lbl">Số lượng kiểm tra (Inspection Qty)</label><input id="r-insp-qty" type="number" min="0" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Bảng lỗi (kèm hình ảnh)</div>
+      <div id="report-defect-rows"></div>
+      <button class="add-row-btn" onclick="addReportDefectRow()">+ Thêm dòng lỗi</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Disposition / Xử lý hàng NG</div>
+      <div class="chk-row"><input type="checkbox" id="d-rework" value="rework"><label for="d-rework">Rework / Làm lại</label></div>
+      <div class="chk-row"><input type="checkbox" id="d-scrap" value="scrap"><label for="d-scrap">Scrap / Loại bỏ</label></div>
+      <div class="chk-row"><input type="checkbox" id="d-deviation" value="deviation"><label for="d-deviation">Accept with Deviation / Chấp nhận có sai lệch</label></div>
+      <div class="chk-row"><input type="checkbox" id="d-return" value="return"><label for="d-return">Return to Production / Trả về sản xuất</label></div>
+      <div class="chk-row"><input type="checkbox" id="d-other" value="other"><label for="d-other">Other / Khác :</label></div>
+      <input id="d-other-text" type="text" placeholder="Chi tiết (nếu chọn Khác)" />
+    </div>
+
+    <div class="card">
+      <div class="section-title">QC Tracking & Processing Records</div>
+      <div class="field"><label class="lbl">1) Root Cause / Nguyên nhân gốc rễ</label><textarea id="r-rootcause"></textarea></div>
+      <div class="field"><label class="lbl">2) Short-term Action / Biện pháp tạm thời</label><textarea id="r-shortterm"></textarea></div>
+      <div class="field"><label class="lbl">3) Long-term Action / Biện pháp lâu dài</label><textarea id="r-longterm"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Ký xác nhận</div>
+      <div class="row2">
+        <div class="field"><label class="lbl">QC Inspector</label>
+          <select id="r-qc-inspector"><option value="">-- Chọn Inspector --</option></select>
+        </div>
+        <div class="field"><label class="lbl">QC Supervisor</label><input id="r-qc-supervisor" type="text" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Production Mgr</label><input id="r-prod-mgr" type="text" /></div>
+        <div class="field"><label class="lbl">QC Manager</label><input id="r-qc-manager" type="text" /></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="report-submit-btn" onclick="submitReport()">📄 Xuất báo cáo</button>
+    <div id="report-result"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" style="display:none;"></div>
@@ -248,6 +326,7 @@ function showApp() {
   document.getElementById("app-screen").style.display = "block";
   initLineOptions();
   addDefectRow();
+  addReportDefectRow();
   loadLists();
 }
 function saveSetup() {
@@ -285,7 +364,7 @@ async function apiPost(payload) {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────
 function switchTab(tab) {
-  ["entry","view","manage"].forEach(function(t) {
+  ["entry","view","manage","report"].forEach(function(t) {
     document.getElementById("tab-"+t).style.display = (t===tab) ? "block" : "none";
     document.querySelector('.tab[data-tab="'+t+'"]').classList.toggle("active", t===tab);
   });
@@ -312,6 +391,12 @@ async function loadLists() {
     populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
     populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
     populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
+    populateSelect("r-qc-inspector", LISTS.inspector, "-- Chọn Inspector --");
+    document.querySelectorAll(".report-defect-select").forEach(function(sel) {
+      var cur = sel.value;
+      populateSelectEl(sel, LISTS.defect, "-- Chọn lỗi --");
+      sel.value = cur;
+    });
     document.querySelectorAll(".defect-select").forEach(function(sel) {
       var cur = sel.value;
       populateSelectEl(sel, LISTS.defect, "-- Chọn lỗi --");
@@ -360,7 +445,172 @@ document.addEventListener("click", function(e) {
   var wrap = document.getElementById("f-fil");
   var box = document.getElementById("fil-dropdown");
   if (wrap && box && e.target !== wrap && !box.contains(e.target)) closeFilDropdown();
+  var rwrap = document.getElementById("r-fil");
+  var rbox = document.getElementById("r-fil-dropdown");
+  if (rwrap && rbox && e.target !== rwrap && !rbox.contains(e.target)) rbox.classList.remove("open");
 });
+
+// ── Report tab: FIL code combobox (separate instance from entry tab) ──────
+function onRFilInput() {
+  var input = document.getElementById("r-fil");
+  var box = document.getElementById("r-fil-dropdown");
+  var q = input.value.trim().toLowerCase();
+  var items = LISTS.fil || [];
+  var matches = q ? items.filter(function(v){ return v.toLowerCase().indexOf(q) !== -1; }) : items;
+  matches = matches.slice(0, 50);
+  if (!matches.length) {
+    box.innerHTML = '<div class="combo-empty">Không tìm thấy FIL code</div>';
+  } else {
+    box.innerHTML = matches.map(function(v){
+      return '<div class="combo-item" onmousedown="selectRFil(\''+escJs(v)+'\')">'+esc(v)+'</div>';
+    }).join("");
+  }
+  box.classList.add("open");
+}
+function selectRFil(v) {
+  document.getElementById("r-fil").value = v;
+  document.getElementById("r-fil-dropdown").classList.remove("open");
+}
+
+// ── Report tab: defect rows with 1 photo each ─────────────────────────────
+var reportRowSeq = 0;
+function addReportDefectRow() {
+  reportRowSeq++;
+  var rid = "rrow-" + reportRowSeq;
+  var wrap = document.createElement("div");
+  wrap.className = "report-defect-card";
+  wrap.id = rid;
+  var opts = '<option value="">-- Chọn lỗi --</option>' + LISTS.defect.map(function(v){
+    return '<option value="'+escAttr(v)+'">'+esc(v)+'</option>';
+  }).join("");
+  wrap.innerHTML =
+    '<div class="report-defect-head"><strong>Lỗi #'+reportRowSeq+'</strong><button class="rm-row" onclick="removeReportRow(\''+rid+'\')">×</button></div>'
+    + '<div class="field"><label class="lbl">Defect Type</label><select class="report-defect-select">'+opts+'</select></div>'
+    + '<div class="field"><label class="lbl">Description</label><input type="text" class="report-desc" placeholder="Mô tả chi tiết" /></div>'
+    + '<div class="row2">'
+    + '<div class="field"><label class="lbl">Category</label><input type="text" class="report-category" placeholder="VD: Critical/Major/Minor" /></div>'
+    + '<div class="field"><label class="lbl">Qty Found</label><input type="number" min="0" class="report-qty" /></div>'
+    + '</div>'
+    + '<div class="field"><label class="lbl">Note</label><input type="text" class="report-note" /></div>'
+    + '<div class="photo-input-row">'
+    + '<img class="photo-thumb empty report-thumb" data-empty="1">'
+    + '<input type="file" accept="image/*" capture="environment" class="report-photo-input" onchange="onReportPhotoChange(this)" />'
+    + '</div>';
+  document.getElementById("report-defect-rows").appendChild(wrap);
+}
+function removeReportRow(rid) {
+  var el = document.getElementById(rid);
+  if (el) el.remove();
+  if (!document.getElementById("report-defect-rows").children.length) addReportDefectRow();
+}
+function onReportPhotoChange(inputEl) {
+  var card = inputEl.closest(".report-defect-card");
+  var thumb = card.querySelector(".report-thumb");
+  var file = inputEl.files[0];
+  if (!file) return;
+  resizeImageFile(file, 900, 0.7).then(function(base64) {
+    inputEl.dataset.base64 = base64;
+    inputEl.dataset.mime = "image/jpeg";
+    thumb.src = "data:image/jpeg;base64," + base64;
+    thumb.classList.remove("empty");
+  }).catch(function() {
+    showToast("Không đọc được ảnh, thử lại", "error");
+  });
+}
+function resizeImageFile(file, maxDim, quality) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality).split(",")[1]);
+      };
+      img.onerror = function(){ reject(new Error("bad image")); };
+      img.src = ev.target.result;
+    };
+    reader.onerror = function(){ reject(new Error("read failed")); };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── Report tab: submit ────────────────────────────────────────────────────
+async function submitReport() {
+  var fil = document.getElementById("r-fil").value.trim();
+  var jo = document.getElementById("r-jo").value.trim();
+  var line = document.getElementById("r-line").value;
+  var date = document.getElementById("r-date").value;
+  var totalQty = document.getElementById("r-total-qty").value;
+  var inspQty = document.getElementById("r-insp-qty").value;
+
+  if (!fil || !jo || !line || !date) {
+    showToast("Vui lòng nhập đủ FIL code / Job Order / Line / Ngày kiểm tra", "error"); return;
+  }
+
+  var cards = document.querySelectorAll("#report-defect-rows .report-defect-card");
+  var defects = [];
+  for (var i = 0; i < cards.length; i++) {
+    var c = cards[i];
+    var defectType = c.querySelector(".report-defect-select").value;
+    var qty = c.querySelector(".report-qty").value;
+    var photoInput = c.querySelector(".report-photo-input");
+    if (!defectType || qty === "" || Number(qty) <= 0) continue;
+    if (!photoInput.dataset.base64) { showToast("Dòng lỗi #"+(i+1)+" thiếu hình ảnh", "error"); return; }
+    defects.push({
+      defectType: defectType,
+      description: c.querySelector(".report-desc").value,
+      category: c.querySelector(".report-category").value,
+      qty: Number(qty),
+      note: c.querySelector(".report-note").value,
+      imageBase64: photoInput.dataset.base64,
+      imageMime: photoInput.dataset.mime || "image/jpeg"
+    });
+  }
+  if (!defects.length) { showToast("Cần ít nhất 1 dòng lỗi hợp lệ kèm hình ảnh", "error"); return; }
+
+  var disposition = [];
+  ["rework","scrap","deviation","return","other"].forEach(function(k) {
+    if (document.getElementById("d-"+k).checked) disposition.push(k);
+  });
+
+  var payload = {
+    action: "generateFqcReport",
+    filCode: fil, jobOrder: jo, line: line, inspectionDate: date,
+    totalOutputQty: totalQty, inspectionQty: inspQty,
+    defects: defects,
+    disposition: disposition,
+    dispositionOther: document.getElementById("d-other-text").value,
+    rootCause: document.getElementById("r-rootcause").value,
+    shortTermAction: document.getElementById("r-shortterm").value,
+    longTermAction: document.getElementById("r-longterm").value,
+    qcInspector: document.getElementById("r-qc-inspector").value,
+    qcSupervisor: document.getElementById("r-qc-supervisor").value,
+    prodMgr: document.getElementById("r-prod-mgr").value,
+    qcManager: document.getElementById("r-qc-manager").value
+  };
+
+  var btn = document.getElementById("report-submit-btn");
+  btn.disabled = true; btn.textContent = "Đang tạo báo cáo...";
+  document.getElementById("report-result").innerHTML = "";
+  try {
+    var r = await apiPost(payload);
+    if (r.ok) {
+      showToast("✅ Đã tạo sheet báo cáo: " + r.sheetName);
+      document.getElementById("report-result").innerHTML =
+        '<a class="result-link" href="'+esc(r.url)+'" target="_blank">📄 Mở sheet "'+esc(r.sheetName)+'" trong Google Sheet →</a>';
+    } else {
+      showToast("Lỗi: " + (r.error||"không xác định"), "error");
+    }
+  } catch(e) {
+    showToast("Lỗi kết nối: " + e.message, "error");
+  }
+  btn.disabled = false; btn.textContent = "📄 Xuất báo cáo";
+}
 function initLineOptions() {
   var opts = ['<option value="">-- Chọn line --</option>'];
   for (var i=1;i<=12;i++) opts.push('<option value="'+i+'">Line '+i+'</option>');
@@ -368,6 +618,9 @@ function initLineOptions() {
   var opts2 = ['<option value="">-- Tất cả --</option>'];
   for (var i=1;i<=12;i++) opts2.push('<option value="'+i+'">Line '+i+'</option>');
   document.getElementById("v-line").innerHTML = opts2.join("");
+  var opts3 = ['<option value="">-- Chọn line --</option>'];
+  for (var i=1;i<=12;i++) opts3.push('<option value="'+i+'">Line '+i+'</option>');
+  document.getElementById("r-line").innerHTML = opts3.join("");
 }
 
 // ── Entry form: defect rows ─────────────────────────────────────────────
