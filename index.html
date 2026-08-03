@@ -494,7 +494,7 @@ function addReportDefectRow() {
     + '<div class="field"><label class="lbl">Note</label><input type="text" class="report-note" /></div>'
     + '<div class="photo-input-row">'
     + '<img class="photo-thumb empty report-thumb" data-empty="1">'
-    + '<input type="file" accept="image/*" capture="environment" class="report-photo-input" onchange="onReportPhotoChange(this)" />'
+    + '<input type="file" accept="image/*" class="report-photo-input" onchange="onReportPhotoChange(this)" />'
     + '</div>';
   document.getElementById("report-defect-rows").appendChild(wrap);
 }
