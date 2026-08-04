@@ -284,10 +284,8 @@ textarea:focus { border-color: #1D9E75; outline: none; }
     <div class="card">
       <div class="section-title">Ký xác nhận</div>
       <div class="row2">
-        <div class="field"><label class="lbl">QC Inspector</label>
-          <select id="r-qc-inspector"><option value="">-- Chọn Inspector --</option></select>
-        </div>
-        <div class="field"><label class="lbl">QC Supervisor</label><input id="r-qc-supervisor" type="text" /></div>
+        <div class="field"><label class="lbl">QC Leader</label><input id="r-qc-leader" type="text" /></div>
+        <div class="field"><label class="lbl">Line Leader</label><input id="r-line-leader" type="text" /></div>
       </div>
       <div class="row2">
         <div class="field"><label class="lbl">Production Mgr</label><input id="r-prod-mgr" type="text" /></div>
@@ -391,7 +389,6 @@ async function loadLists() {
     populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
     populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
     populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
-    populateSelect("r-qc-inspector", LISTS.inspector, "-- Chọn Inspector --");
     document.querySelectorAll(".report-defect-select").forEach(function(sel) {
       var cur = sel.value;
       populateSelectEl(sel, LISTS.defect, "-- Chọn lỗi --");
@@ -588,8 +585,8 @@ async function submitReport() {
     rootCause: document.getElementById("r-rootcause").value,
     shortTermAction: document.getElementById("r-shortterm").value,
     longTermAction: document.getElementById("r-longterm").value,
-    qcInspector: document.getElementById("r-qc-inspector").value,
-    qcSupervisor: document.getElementById("r-qc-supervisor").value,
+    qcLeader: document.getElementById("r-qc-leader").value,
+    lineLeader: document.getElementById("r-line-leader").value,
     prodMgr: document.getElementById("r-prod-mgr").value,
     qcManager: document.getElementById("r-qc-manager").value
   };
