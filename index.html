@@ -136,6 +136,7 @@ textarea:focus { border-color: #1D9E75; outline: none; }
     <button class="tab" data-tab="view" onclick="switchTab('view')">Xem / Sửa</button>
     <button class="tab" data-tab="manage" onclick="switchTab('manage')">Danh mục</button>
     <button class="tab" data-tab="report" onclick="switchTab('report')">Xuất báo cáo</button>
+    <button class="tab" data-tab="supplier" onclick="switchTab('supplier')">Lỗi NCC</button>
   </div>
 
   <!-- TAB: ENTRY -->
@@ -221,12 +222,14 @@ textarea:focus { border-color: #1D9E75; outline: none; }
       <button class="subtab active" data-list="leader" onclick="switchManage('leader')">Prod Leader</button>
       <button class="subtab" data-list="inspector" onclick="switchManage('inspector')">QC Inspector</button>
       <button class="subtab" data-list="fil" onclick="switchManage('fil')">FIL Code</button>
+      <button class="subtab" data-list="material" onclick="switchManage('material')">Material Code</button>
       <button class="subtab" data-list="defect" onclick="switchManage('defect')">Defect Name</button>
     </div>
     <div class="card">
       <div class="manage-add">
         <input id="manage-new" type="text" placeholder="Nhập tên mới..." />
         <button class="btn-secondary" onclick="addManageItem()">+ Thêm</button>
+        <button class="btn-secondary" onclick="refreshLists()" title="Tải lại danh mục từ Google Sheet">🔄</button>
       </div>
       <input id="manage-search" type="text" placeholder="🔎 Tìm trong danh sách..." style="margin-bottom:10px;" oninput="renderManageList()" />
       <div class="manage-list" id="manage-list"></div>
@@ -296,6 +299,80 @@ textarea:focus { border-color: #1D9E75; outline: none; }
     <button class="btn-primary" id="report-submit-btn" onclick="submitReport()">📄 Xuất báo cáo</button>
     <div id="report-result"></div>
   </div>
+
+  <!-- TAB: SUPPLIER MATERIAL DEFECTS (found on line, not at IQC) -->
+  <div id="tab-supplier" class="tab-pane" style="display:none;">
+    <div id="sup-edit-banner" class="edit-banner" style="display:none;">
+      Đang sửa 1 bản ghi đã lưu.
+      <button onclick="resetSupplierForm()">Hủy sửa, nhập mới</button>
+    </div>
+    <div class="card">
+      <div class="section-title">Thông tin lỗi vật tư nhà cung cấp</div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Date</label><input id="s-date" type="date" /></div>
+        <div class="field"><label class="lbl">JO No.</label><input id="s-jo" type="text" placeholder="VD: JO-A-3677" /></div>
+      </div>
+      <div class="field"><label class="lbl">FIL Code</label>
+        <div class="combo-wrap">
+          <input id="s-fil" type="text" autocomplete="off" placeholder="Gõ để tìm FIL code..." />
+          <div id="s-fil-dropdown" class="combo-list"></div>
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Material Code</label>
+        <div class="combo-wrap">
+          <input id="s-material" type="text" autocomplete="off" placeholder="Gõ để tìm mã vật tư..." />
+          <div id="s-material-dropdown" class="combo-list"></div>
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Hình ảnh lỗi</label>
+        <div class="photo-input-row">
+          <img class="photo-thumb empty" id="s-thumb">
+          <input type="file" accept="image/*" id="s-photo" onchange="onSupplierPhotoChange(this)" />
+        </div>
+      </div>
+      <div class="field"><label class="lbl">Symptom / Hiện tượng</label><input id="s-symptom" type="text" /></div>
+      <div class="field"><label class="lbl">Description / Mô tả chi tiết</label><textarea id="s-desc"></textarea></div>
+      <div class="field"><label class="lbl">Temporary Solution / Giải pháp tạm thời</label><textarea id="s-temp"></textarea></div>
+      <div class="field"><label class="lbl">Permanent Solution / Giải pháp lâu dài</label><textarea id="s-perm"></textarea></div>
+      <div class="row2">
+        <div class="field"><label class="lbl">PIC / Người phụ trách</label><input id="s-pic" type="text" /></div>
+        <div class="field"><label class="lbl">Status</label>
+          <select id="s-status">
+            <option value="Open">Open</option>
+            <option value="In-progress">In-progress</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" id="sup-submit-btn" onclick="submitSupplier()">💾 Lưu bản ghi</button>
+    </div>
+
+    <div class="card filter-card">
+      <div class="section-title">Tra cứu bản ghi đã lưu</div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Từ ngày</label><input id="s-from" type="date" /></div>
+        <div class="field"><label class="lbl">Đến ngày</label><input id="s-to" type="date" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Status</label>
+          <select id="s-fstatus">
+            <option value="">-- Tất cả --</option>
+            <option value="Open">Open</option>
+            <option value="In-progress">In-progress</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+        <div class="field"><label class="lbl">Từ khóa</label><input id="s-q" type="text" placeholder="JO / FIL / mã VT / PIC..." /></div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-primary" style="flex:2;" onclick="supSearch()">🔍 Tìm</button>
+        <button class="btn-secondary" style="flex:1;" onclick="supClearFilters()">Xóa lọc</button>
+      </div>
+    </div>
+    <div id="sup-results">
+      <div class="empty"><span class="empty-icon">🔍</span>Bấm <strong>Tìm</strong> để xem bản ghi đã lưu</div>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" style="display:none;"></div>
@@ -303,7 +380,7 @@ textarea:focus { border-color: #1D9E75; outline: none; }
 <script>
 var LS_KEY = "qc_entry_app_url";
 var API_URL = "";
-var LISTS = { leader: [], inspector: [], fil: [], defect: [] };
+var LISTS = { leader: [], inspector: [], fil: [], defect: [], material: [] };
 var editingSessionId = null;
 var searchResults = [];
 var currentManageTab = "leader";
@@ -325,6 +402,8 @@ function showApp() {
   initLineOptions();
   addDefectRow();
   addReportDefectRow();
+  setupCombo("s-fil", "s-fil-dropdown", "fil");
+  setupRemoteCombo("s-material", "s-material-dropdown", "material");
   loadLists();
 }
 function saveSetup() {
@@ -362,7 +441,7 @@ async function apiPost(payload) {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────
 function switchTab(tab) {
-  ["entry","view","manage","report"].forEach(function(t) {
+  ["entry","view","manage","report","supplier"].forEach(function(t) {
     document.getElementById("tab-"+t).style.display = (t===tab) ? "block" : "none";
     document.querySelector('.tab[data-tab="'+t+'"]').classList.toggle("active", t===tab);
   });
@@ -374,6 +453,15 @@ function switchManage(list) {
     b.classList.toggle("active", b.dataset.list === list);
   });
   document.getElementById("manage-search").value = "";
+  // Material codes aren't part of the bulk payload — fetch on first open.
+  if (list === "material" && !LISTS.material.length) {
+    document.getElementById("manage-list").innerHTML = '<div class="loading"><div class="spinner"></div>Đang tải danh mục...</div>';
+    apiGet({ action: "getList", listType: "material" }).then(function(r) {
+      if (r && r.ok) LISTS.material = r.items || [];
+      renderManageList();
+    }).catch(function() { renderManageList(); });
+    return;
+  }
   renderManageList();
 }
 
@@ -386,6 +474,7 @@ async function loadLists() {
     LISTS.inspector = r.inspector || [];
     LISTS.fil = r.fil || [];
     LISTS.defect = r.defect || [];
+    LISTS.material = r.material || [];
     populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
     populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
     populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
@@ -534,6 +623,240 @@ function resizeImageFile(file, maxDim, quality) {
     reader.onerror = function(){ reject(new Error("read failed")); };
     reader.readAsDataURL(file);
   });
+}
+
+// ── Supplier defect tab: generic vertical combobox (reused for FIL code
+// and Material code — both read from the shared FILCodes list) ────────────
+function setupCombo(inputId, boxId, listKey) {
+  var input = document.getElementById(inputId);
+  var box = document.getElementById(boxId);
+  function render() {
+    var q = input.value.trim().toLowerCase();
+    var items = LISTS[listKey] || [];
+    var matches = (q ? items.filter(function(v){ return v.toLowerCase().indexOf(q) !== -1; }) : items).slice(0, 50);
+    box.innerHTML = matches.length
+      ? matches.map(function(v){ return '<div class="combo-item" data-val="'+escAttr(v)+'">'+esc(v)+'</div>'; }).join("")
+      : '<div class="combo-empty">Không tìm thấy</div>';
+    box.classList.add("open");
+  }
+  input.addEventListener("input", render);
+  input.addEventListener("focus", render);
+  box.addEventListener("mousedown", function(e) {
+    var item = e.target.closest(".combo-item");
+    if (!item) return;
+    e.preventDefault();
+    input.value = item.dataset.val;
+    box.classList.remove("open");
+  });
+  document.addEventListener("click", function(e) {
+    if (e.target !== input && !box.contains(e.target)) box.classList.remove("open");
+  });
+}
+
+// Server-backed variant for lists too large to hold in the browser
+// (material codes). Debounced so typing doesn't fire a request per keystroke.
+function setupRemoteCombo(inputId, boxId, listType) {
+  var input = document.getElementById(inputId);
+  var box = document.getElementById(boxId);
+  var timer = null, seq = 0;
+  function query() {
+    var mySeq = ++seq;
+    var q = input.value.trim();
+    box.innerHTML = '<div class="combo-empty">Đang tìm...</div>';
+    box.classList.add("open");
+    apiGet({ action: "searchList", listType: listType, q: q, limit: 40 })
+      .then(function(r) {
+        if (mySeq !== seq) return; // a newer keystroke already superseded this
+        var items = (r && r.ok && r.items) ? r.items : [];
+        box.innerHTML = items.length
+          ? items.map(function(v){ return '<div class="combo-item" data-val="'+escAttr(v)+'">'+esc(v)+'</div>'; }).join("")
+            + (r.total > items.length ? '<div class="combo-empty">… còn '+(r.total-items.length)+' kết quả, gõ thêm để thu hẹp</div>' : '')
+          : '<div class="combo-empty">Không tìm thấy</div>';
+      })
+      .catch(function() {
+        if (mySeq !== seq) return;
+        box.innerHTML = '<div class="combo-empty">Lỗi kết nối</div>';
+      });
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(query, 250);
+  }
+  input.addEventListener("input", schedule);
+  input.addEventListener("focus", query);
+  box.addEventListener("mousedown", function(e) {
+    var item = e.target.closest(".combo-item");
+    if (!item) return;
+    e.preventDefault();
+    input.value = item.dataset.val;
+    box.classList.remove("open");
+  });
+  document.addEventListener("click", function(e) {
+    if (e.target !== input && !box.contains(e.target)) box.classList.remove("open");
+  });
+}
+
+var supEditingId = null;
+var supPhotoBase64 = null;
+
+function onSupplierPhotoChange(inputEl) {
+  var file = inputEl.files[0];
+  if (!file) return;
+  resizeImageFile(file, 900, 0.7).then(function(base64) {
+    supPhotoBase64 = base64;
+    var thumb = document.getElementById("s-thumb");
+    thumb.src = "data:image/jpeg;base64," + base64;
+    thumb.classList.remove("empty");
+  }).catch(function() {
+    showToast("Không đọc được ảnh, thử lại", "error");
+  });
+}
+
+async function submitSupplier() {
+  var date = document.getElementById("s-date").value;
+  var jo = document.getElementById("s-jo").value.trim();
+  var fil = document.getElementById("s-fil").value.trim();
+  var material = document.getElementById("s-material").value.trim();
+  var symptom = document.getElementById("s-symptom").value.trim();
+
+  if (!date || !jo || !fil || !material || !symptom) {
+    showToast("Vui lòng nhập đủ Date / JO No. / FIL code / Material code / Symptom", "error"); return;
+  }
+
+  var payload = {
+    action: supEditingId ? "supUpdate" : "supUpload",
+    id: supEditingId,
+    date: date, joNo: jo, filCode: fil, materialCode: material,
+    symptom: symptom,
+    description: document.getElementById("s-desc").value,
+    temporarySolution: document.getElementById("s-temp").value,
+    permanentSolution: document.getElementById("s-perm").value,
+    pic: document.getElementById("s-pic").value,
+    status: document.getElementById("s-status").value
+  };
+  if (supPhotoBase64) { payload.imageBase64 = supPhotoBase64; payload.imageMime = "image/jpeg"; }
+
+  var btn = document.getElementById("sup-submit-btn");
+  btn.disabled = true; btn.textContent = supEditingId ? "Đang cập nhật..." : "Đang lưu...";
+  try {
+    var r = await apiPost(payload);
+    if (r.ok) {
+      showToast(supEditingId ? "✅ Đã cập nhật" : "✅ Đã lưu bản ghi");
+      resetSupplierForm();
+    } else {
+      showToast("Lỗi: " + (r.error||"không xác định"), "error");
+    }
+  } catch(e) {
+    showToast("Lỗi kết nối: " + e.message, "error");
+  }
+  btn.disabled = false;
+  btn.textContent = supEditingId ? "💾 Cập nhật" : "💾 Lưu bản ghi";
+}
+
+function resetSupplierForm() {
+  supEditingId = null;
+  supPhotoBase64 = null;
+  document.getElementById("sup-edit-banner").style.display = "none";
+  document.getElementById("sup-submit-btn").textContent = "💾 Lưu bản ghi";
+  ["s-date","s-jo","s-fil","s-material","s-symptom","s-desc","s-temp","s-perm","s-pic"].forEach(function(id) {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("s-status").value = "Open";
+  document.getElementById("s-photo").value = "";
+  var thumb = document.getElementById("s-thumb");
+  thumb.removeAttribute("src");
+  thumb.classList.add("empty");
+}
+
+var supResults = [];
+async function supSearch() {
+  var params = { action: "supSearch" };
+  var from = document.getElementById("s-from").value;
+  var to = document.getElementById("s-to").value;
+  var status = document.getElementById("s-fstatus").value;
+  var q = document.getElementById("s-q").value.trim();
+  if (from) params.from = from;
+  if (to) params.to = to;
+  if (status) params.status = status;
+  if (q) params.q = q;
+
+  var box = document.getElementById("sup-results");
+  box.innerHTML = '<div class="loading"><div class="spinner"></div>Đang tải dữ liệu...</div>';
+  try {
+    var r = await apiGet(params);
+    if (!r.ok) { box.innerHTML = '<div class="empty"><span class="empty-icon">⚠️</span>'+esc(r.error||"Lỗi không xác định")+'</div>'; return; }
+    supResults = r.records || [];
+    renderSupResults(supResults, r.url);
+  } catch(e) {
+    box.innerHTML = '<div class="empty"><span class="empty-icon">⚠️</span>Lỗi kết nối: '+esc(e.message)+'</div>';
+  }
+}
+function supClearFilters() {
+  ["s-from","s-to","s-q"].forEach(function(id){ document.getElementById(id).value = ""; });
+  document.getElementById("s-fstatus").value = "";
+  document.getElementById("sup-results").innerHTML = '<div class="empty"><span class="empty-icon">🔍</span>Bấm <strong>Tìm</strong> để xem bản ghi đã lưu</div>';
+}
+function renderSupResults(records, sheetUrl) {
+  var box = document.getElementById("sup-results");
+  if (!records.length) {
+    box.innerHTML = '<div class="empty"><span class="empty-icon">📭</span>Không tìm thấy bản ghi nào</div>';
+    return;
+  }
+  var head = sheetUrl ? '<a class="result-link" href="'+esc(sheetUrl)+'" target="_blank" style="margin-bottom:10px;">📊 Mở sheet SupplierDefects (xem ảnh) →</a>' : "";
+  box.innerHTML = head + records.map(function(s) {
+    return '<div class="session-card">'
+      + '<div class="session-head">'
+      + '<div><div class="session-title">#'+esc(s.no)+' · '+esc(s.materialCode)+'</div>'
+      + '<div class="session-sub">'+fmtDate(s.date)+' · JO: '+esc(s.joNo)+' · FIL: '+esc(s.filCode)+(s.pic ? (' · PIC: '+esc(s.pic)) : '')+'</div></div>'
+      + '<div class="session-actions">'
+      + '<span class="total-badge" style="background:'+supStatusBg(s.status)+';color:'+supStatusFg(s.status)+';">'+esc(s.status)+'</span>'
+      + '<button class="btn-sm" onclick="supEdit(\''+escJs(s.id)+'\')">✏️</button>'
+      + '<button class="btn-sm danger" onclick="supDelete(\''+escJs(s.id)+'\')">🗑</button>'
+      + '</div></div>'
+      + '<div class="defect-list"><div><span>'+esc(s.symptom)+'</span><span>'+(s.hasImage ? '📷' : '')+'</span></div></div>'
+      + '</div>';
+  }).join("");
+}
+function supStatusBg(st) {
+  if (st === "Closed") return "#E2EFDA";
+  if (st === "In-progress") return "#FCE4D6";
+  return "#FCEBEB";
+}
+function supStatusFg(st) {
+  if (st === "Closed") return "#2E6B32";
+  if (st === "In-progress") return "#8a5100";
+  return "#A32D2D";
+}
+function supEdit(id) {
+  var s = supResults.find(function(x){ return x.id === id; });
+  if (!s) return;
+  supEditingId = s.id;
+  supPhotoBase64 = null;
+  document.getElementById("s-date").value = s.date;
+  document.getElementById("s-jo").value = s.joNo;
+  document.getElementById("s-fil").value = s.filCode;
+  document.getElementById("s-material").value = s.materialCode;
+  document.getElementById("s-symptom").value = s.symptom;
+  document.getElementById("s-desc").value = s.description;
+  document.getElementById("s-temp").value = s.temporarySolution;
+  document.getElementById("s-perm").value = s.permanentSolution;
+  document.getElementById("s-pic").value = s.pic;
+  document.getElementById("s-status").value = s.status || "Open";
+  document.getElementById("s-photo").value = "";
+  var thumb = document.getElementById("s-thumb");
+  thumb.removeAttribute("src");
+  thumb.classList.add("empty");
+  document.getElementById("sup-edit-banner").style.display = "flex";
+  document.getElementById("sup-submit-btn").textContent = "💾 Cập nhật";
+  window.scrollTo(0, 0);
+}
+async function supDelete(id) {
+  if (!confirm("Xóa bản ghi này? Không thể hoàn tác.")) return;
+  try {
+    var r = await apiPost({ action: "supDelete", id: id });
+    if (r.ok) { showToast("🗑 Đã xóa"); supSearch(); }
+    else showToast("Lỗi: " + (r.error||""), "error");
+  } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
 }
 
 // ── Report tab: submit ────────────────────────────────────────────────────
@@ -799,17 +1122,39 @@ function renderManageList() {
   if (q) items = items.filter(function(v){ return v.toLowerCase().indexOf(q) !== -1; });
   var box = document.getElementById("manage-list");
   if (!items.length) { box.innerHTML = '<div class="empty" style="padding:20px;"><span class="empty-icon" style="font-size:26px;">📭</span>Không có mục nào</div>'; return; }
-  box.innerHTML = items.map(function(v) {
+  // Long lists (material codes run to thousands) would choke the DOM — show
+  // a window of results and let the search box narrow it down.
+  var LIMIT = 300;
+  var shown = items.slice(0, LIMIT);
+  box.innerHTML = shown.map(function(v) {
     return '<div class="manage-item"><span>'+esc(v)+'</span><button class="rm-x" onclick="removeManageItem(\''+escJs(v)+'\')">×</button></div>';
-  }).join("");
+  }).join("")
+  + (items.length > LIMIT ? '<div class="combo-empty">Hiển thị '+LIMIT+' / '+items.length+' mục — dùng ô tìm kiếm để thu hẹp</div>' : '');
 }
+async function refreshLists() {
+  LISTS.material = [];
+  await loadLists();
+  switchManage(currentManageTab);
+  showToast("🔄 Đã tải lại danh mục từ Google Sheet");
+}
+
+async function reloadCurrentManageList() {
+  if (currentManageTab === "material") {
+    LISTS.material = [];
+    switchManage("material");
+  } else {
+    await loadLists();
+    switchManage(currentManageTab);
+  }
+}
+
 async function addManageItem() {
   var input = document.getElementById("manage-new");
   var name = input.value.trim();
   if (!name) return;
   try {
     var r = await apiPost({ action: "addItem", listType: currentManageTab, name: name });
-    if (r.ok) { input.value = ""; showToast("✅ Đã thêm"); await loadLists(); switchManage(currentManageTab); }
+    if (r.ok) { input.value = ""; showToast("✅ Đã thêm"); await reloadCurrentManageList(); }
     else showToast("Lỗi: " + (r.error||""), "error");
   } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
 }
@@ -817,7 +1162,7 @@ async function removeManageItem(name) {
   if (!confirm('Xóa "'+name+'" khỏi danh mục?')) return;
   try {
     var r = await apiPost({ action: "removeItem", listType: currentManageTab, name: name });
-    if (r.ok) { showToast("🗑 Đã xóa"); await loadLists(); switchManage(currentManageTab); }
+    if (r.ok) { showToast("🗑 Đã xóa"); await reloadCurrentManageList(); }
     else showToast("Lỗi: " + (r.error||""), "error");
   } catch(e) { showToast("Lỗi kết nối: " + e.message, "error"); }
 }
