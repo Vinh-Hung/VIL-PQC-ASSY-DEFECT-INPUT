@@ -126,9 +126,9 @@ textarea:focus { border-color: #1D9E75; outline: none; }
   <div class="header">
     <div>
       <div class="header-title">📋 Kiểm tra QC hàng ngày</div>
-      <div class="header-sub" id="hdr-sub">12 nhân viên QC · IQC/PQC/FQC/OQC</div>
+      <div class="header-sub" id="hdr-sub">12 nhân viên QC · IQC/PQC/FQC/OQC · <strong>v7</strong></div>
     </div>
-    <button class="btn-sm" onclick="resetSetup()">⚙ Đổi kết nối</button>
+    <button class="btn-sm" id="btn-change-conn" onclick="resetSetup()">⚙ Đổi kết nối</button>
   </div>
 
   <div class="tabs">
@@ -219,7 +219,8 @@ textarea:focus { border-color: #1D9E75; outline: none; }
   <!-- TAB: MANAGE LISTS -->
   <div id="tab-manage" class="tab-pane" style="display:none;">
     <div class="subtabs">
-      <button class="subtab active" data-list="leader" onclick="switchManage('leader')">Prod Leader</button>
+      <button class="subtab active" data-list="line" onclick="switchManage('line')">Line</button>
+      <button class="subtab" data-list="leader" onclick="switchManage('leader')">Prod Leader</button>
       <button class="subtab" data-list="inspector" onclick="switchManage('inspector')">QC Inspector</button>
       <button class="subtab" data-list="fil" onclick="switchManage('fil')">FIL Code</button>
       <button class="subtab" data-list="material" onclick="switchManage('material')">Material Code</button>
@@ -378,16 +379,39 @@ textarea:focus { border-color: #1D9E75; outline: none; }
 <div class="toast" id="toast" style="display:none;"></div>
 
 <script>
+/* ═══════════════════════════════════════════════════════════════════════
+   DÁN URL APPS SCRIPT VÀO DÒNG DƯỚI ĐÂY (chỉ làm 1 lần)
+   Lấy URL ở: script.google.com → Deploy → Manage deployments → copy URL
+   kết thúc bằng /exec. Dán vào giữa 2 dấu nháy.
+
+   Ví dụ:
+   var DEFAULT_API_URL = "https://script.google.com/macros/s/AKfy...xyz/exec";
+
+   Để trống "" thì app sẽ hỏi nhân viên nhập URL như cũ.
+   ═══════════════════════════════════════════════════════════════════════ */
+var DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycby5mwawoXxiHU3IkIa5noEv24vX4yAr-3SDp_z_SBLzfrI4xYq_la9OrW2I3gG_P3yqZA/exec";
+/* ═══════════════════════════════════════════════════════════════════════ */
+
 var LS_KEY = "qc_entry_app_url";
 var API_URL = "";
-var LISTS = { leader: [], inspector: [], fil: [], defect: [], material: [] };
+var LISTS = { line: [], leader: [], inspector: [], fil: [], defect: [], material: [] };
 var editingSessionId = null;
 var searchResults = [];
-var currentManageTab = "leader";
+var currentManageTab = "line";
 var toastTimer;
 
 // ── Setup ─────────────────────────────────────────────────────────────────
 window.onload = function() {
+  var hardcoded = (DEFAULT_API_URL || "").trim();
+  if (hardcoded) {
+    // A URL baked into this file always wins, so staff never see the setup
+    // screen and a stale URL saved on someone's phone can't override it.
+    API_URL = hardcoded;
+    var btn = document.getElementById("btn-change-conn");
+    if (btn) btn.style.display = "none";
+    showApp();
+    return;
+  }
   var saved = localStorage.getItem(LS_KEY);
   if (saved) { API_URL = saved; showApp(); } else { showSetup(); }
 };
@@ -399,7 +423,6 @@ function showSetup() {
 function showApp() {
   document.getElementById("setup-screen").style.display = "none";
   document.getElementById("app-screen").style.display = "block";
-  initLineOptions();
   addDefectRow();
   addReportDefectRow();
   setupCombo("s-fil", "s-fil-dropdown", "fil");
@@ -470,11 +493,13 @@ async function loadLists() {
   try {
     var r = await apiGet({ action: "getLists" });
     if (!r.ok) { showToast("Lỗi tải danh mục: " + (r.error||""), "error"); return; }
+    LISTS.line = r.line || [];
     LISTS.leader = r.leader || [];
     LISTS.inspector = r.inspector || [];
     LISTS.fil = r.fil || [];
     LISTS.defect = r.defect || [];
     LISTS.material = r.material || [];
+    initLineOptions();
     populateSelect("f-leader", LISTS.leader, "-- Chọn Leader --");
     populateSelect("f-inspector", LISTS.inspector, "-- Chọn Inspector --");
     populateSelect("v-inspector", LISTS.inspector, "-- Tất cả --");
@@ -931,16 +956,31 @@ async function submitReport() {
   }
   btn.disabled = false; btn.textContent = "📄 Xuất báo cáo";
 }
+// Lines come from the Lines reference list, so adding line 13/14/15 is a
+// data change (app or sheet), not a code change. Sorted numerically where
+// the values are numbers, so 2 doesn't sort after 10.
 function initLineOptions() {
-  var opts = ['<option value="">-- Chọn line --</option>'];
-  for (var i=1;i<=12;i++) opts.push('<option value="'+i+'">Line '+i+'</option>');
-  document.getElementById("f-line").innerHTML = opts.join("");
-  var opts2 = ['<option value="">-- Tất cả --</option>'];
-  for (var i=1;i<=12;i++) opts2.push('<option value="'+i+'">Line '+i+'</option>');
-  document.getElementById("v-line").innerHTML = opts2.join("");
-  var opts3 = ['<option value="">-- Chọn line --</option>'];
-  for (var i=1;i<=12;i++) opts3.push('<option value="'+i+'">Line '+i+'</option>');
-  document.getElementById("r-line").innerHTML = opts3.join("");
+  var lines = (LISTS.line || []).slice().sort(function(a, b) {
+    var na = Number(a), nb = Number(b);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return String(a).localeCompare(String(b));
+  });
+  function build(id, placeholder) {
+    var el = document.getElementById(id);
+    var cur = el.value;
+    el.innerHTML = '<option value="">'+placeholder+'</option>' + lines.map(function(v) {
+      return '<option value="'+escAttr(v)+'">'+esc(lineLabel(v))+'</option>';
+    }).join("");
+    if (lines.indexOf(cur) !== -1) el.value = cur;
+  }
+  build("f-line", "-- Chọn line --");
+  build("v-line", "-- Tất cả --");
+  build("r-line", "-- Chọn line --");
+}
+// "13" renders as "Line 13"; a value that already reads like a name
+// ("Line A", "SMT") is shown as typed.
+function lineLabel(v) {
+  return /^\d+$/.test(String(v).trim()) ? ("Line " + v) : String(v);
 }
 
 // ── Entry form: defect rows ─────────────────────────────────────────────
